@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tjahaja Abadi - Digital Menu</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; scroll-behavior: smooth; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .menu-card { transition: all 0.2s ease; }
+        .menu-card:active { transform: scale(0.96); }
+    </style>
+</head>
+<body class="bg-gray-50 pb-40">
+
+    <header class="bg-[#8B0000] text-white pt-10 pb-14 px-6 rounded-b-[3rem] shadow-xl relative">
+        <div class="flex justify-between items-center">
+            <div>
+                <h1 class="text-2xl font-black tracking-tight">TJAHAJA ABADI</h1>
+                <p class="text-white/70 text-[10px] font-bold uppercase tracking-widest mt-1">
+                    <i class="fas fa-qrcode mr-1"></i> Scan • Order • Eat
+                </p>
+            </div>
+            <div class="h-12 w-12 bg-white/20 rounded-2xl flex items-center justify-center border border-white/30">
+                <i class="fas fa-store"></i>
+            </div>
+        </div>
+    </header>
+
+    <main class="px-6 -mt-6 space-y-8" id="menu-container">
+        <div class="space-y-4">
+            <h2 class="text-lg font-black text-gray-800 flex items-center">
+                <span class="w-1.5 h-5 bg-yellow-400 rounded-full mr-2"></span> MIE & TELUR
+            </h2>
+            <div id="mie-list" class="grid gap-3"></div>
+        </div>
+
+        <div class="space-y-4">
+            <h2 class="text-lg font-black text-gray-800 flex items-center">
+                <span class="w-1.5 h-5 bg-yellow-400 rounded-full mr-2"></span> NASI
+            </h2>
+            <div id="nasi-list" class="grid gap-3"></div>
+        </div>
+        
+        <div class="space-y-4">
+            <h2 class="text-lg font-black text-gray-800 flex items-center">
+                <span class="w-1.5 h-5 bg-yellow-400 rounded-full mr-2"></span> PANCONG
+            </h2>
+            <div id="pancong-list" class="grid gap-3"></div>
+        </div>
+    </main>
+
+    <div id="cart-bar" class="fixed bottom-6 left-4 right-4 bg-white p-5 rounded-[2.5rem] shadow-[0_20px_50px_rgba(0,0,0,0.2)] border border-gray-100 hidden z-50 transition-all">
+        <div class="max-w-md mx-auto">
+            <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3 text-center">Pilih Metode Bayar</p>
+            <div class="flex gap-2 mb-5">
+                <button onclick="setPayment('Cash')" id="btn-cash" class="flex-1 py-3 rounded-2xl border-2 border-gray-100 text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2">
+                    <i class="fas fa-money-bill-wave"></i> Cash
+                </button>
+                <button onclick="setPayment('QRIS')" id="btn-qris" class="flex-1 py-3 rounded-2xl border-2 border-gray-100 text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2">
+                    <i class="fas fa-qrcode"></i> QRIS
+                </button>
+            </div>
+
+            <div class="flex justify-between items-center border-t pt-4">
+                <div>
+                    <p class="text-[10px] text-gray-400 font-bold uppercase tracking-widest">Total Pesanan</p>
+                    <p id="total-price-display" class="text-xl font-black text-gray-800">Rp 0</p>
+                </div>
+                <button onclick="sendWA()" class="bg-[#8B0000] text-white px-8 py-4 rounded-2xl font-black text-sm shadow-lg active:scale-90 transition-all flex items-center">
+                    PESAN <i class="fab fa-whatsapp ml-2 text-lg"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const menuData = {
+            mie: [
+                { name: "Mie Dok Dok (Kuah)", price: 17000 },
+                { name: "Mie Habib (Goreng)", price: 17000 },
+                { name: "Mie Bangladesh", price: 20000 },
+                { name: "Mie Carbonara", price: 20000 }
+            ],
+            nasi: [
+                { name: "Nasi Dadar Cryspi", price: 13000 },
+                { name: "Nasi Ceplok Pontianak", price: 13000 },
+                { name: "Magelangan Sosis", price: 22000 }
+            ],
+            pancong: [
+                { name: "Pancong Ovomaltine", price: 20000 },
+                { name: "Pancong Keju Susu", price: 14000 },
+                { name: "Pancong Matcha", price: 18000 }
+            ]
+        };
+
+        let cart = [];
+        let paymentMethod = "";
+
+        function initMenu() {
+            Object.keys(menuData).forEach(cat => {
+                const list = document.getElementById(`${cat}-list`);
+                menuData[cat].forEach(item => {
+                    list.innerHTML += `
+                        <div class="menu-card bg-white p-4 rounded-3xl flex justify-between items-center shadow-sm border border-gray-100">
+                            <div>
+                                <h3 class="font-bold text-gray-700 text-sm uppercase">${item.name}</h3>
+                                <p class="text-[#8B0000] font-black text-xs mt-1">Rp ${item.price.toLocaleString('id-ID')}</p>
+                            </div>
+                            <button onclick="addToCart('${item.name}', ${item.price})" class="h-10 w-10 bg-gray-50 rounded-xl flex items-center justify-center hover:bg-[#8B0000] hover:text-white transition-all">
+                                <i class="fas fa-plus text-xs"></i>
+                            </button>
+                        </div>
+                    `;
+                });
+            });
+        }
+
+        function addToCart(name, price) {
+            cart.push({name, price});
+            const bar = document.getElementById('cart-bar');
+            bar.classList.remove('hidden');
+            const total = cart.reduce((s, i) => s + i.price, 0);
+            document.getElementById('total-price-display').innerText = `Rp ${total.toLocaleString('id-ID')}`;
+        }
+
+        function setPayment(method) {
+            paymentMethod = method;
+            document.getElementById('btn-cash').className = method === 'Cash' ? 'flex-1 py-3 rounded-2xl border-2 border-red-600 bg-red-50 text-red-600 text-[10px] font-black uppercase flex items-center justify-center gap-2' : 'flex-1 py-3 rounded-2xl border-2 border-gray-100 text-gray-400 text-[10px] font-black uppercase flex items-center justify-center gap-2';
+            document.getElementById('btn-qris').className = method === 'QRIS' ? 'flex-1 py-3 rounded-2xl border-2 border-red-600 bg-red-50 text-red-600 text-[10px] font-black uppercase flex items-center justify-center gap-2' : 'flex-1 py-3 rounded-2xl border-2 border-gray-100 text-gray-400 text-[10px] font-black uppercase flex items-center justify-center gap-2';
+        }
+
+        function sendWA() {
+            if (!paymentMethod) return alert("Pilih metode bayar dulu, bro!");
+            const noWA = "6281234567890"; // GANTI NOMOR WA KASIR DISINI
+            const urlParams = new URLSearchParams(window.location.search);
+            const meja = urlParams.get('meja') || "Bawa Pulang";
+
+            let msg = `*PESANAN BARU - TJAHAJA ABADI*\n`;
+            msg += `📍 Meja: ${meja}\n`;
+            msg += `💳 Bayar: ${paymentMethod}\n`;
+            msg += `--------------------------\n`;
+            cart.forEach((item, i) => msg += `${i+1}. ${item.name}\n`);
+            msg += `--------------------------\n`;
+            msg += `*Total: Rp ${cart.reduce((s,i)=>s+i.price,0).toLocaleString('id-ID')}*`;
+
+            window.open(`https://wa.me/${noWA}?text=${encodeURIComponent(msg)}`);
+        }
+
+        initMenu();
+    </script>
+</body>
+</html>
